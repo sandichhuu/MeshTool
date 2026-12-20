@@ -273,7 +273,7 @@ private ushort* toUtf16Z(string s)
     return buf;
 }
 
-private string utf16ToUtf8(const(ushort)* src, size_t n)
+string utf16ToUtf8(const(ushort)* src, size_t n)
 {
     int m = WideCharToMultiByte(CP_UTF8, 0, src, cast(int) n, null, 0, null, null);
     if (m <= 0)

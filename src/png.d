@@ -227,6 +227,8 @@ bool inflate(const(ubyte)* src, size_t srcLen, ubyte* dst, size_t dstLen, size_t
         {
             Huff lit;
             Huff dist;
+            scope (exit) free(lit.symbols);
+            scope (exit) free(dist.symbols);
             if (type == 1)
             {
                 uint[288] ll;
@@ -246,18 +248,24 @@ bool inflate(const(ubyte)* src, size_t srcLen, ubyte* dst, size_t dstLen, size_t
             }
             else
             {
-                static const(uint)[] clOrder = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 1];
+                static const(uint)[] clOrder = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
                 int hlit = readBits(&b, 5) + 257;
                 int hdist = readBits(&b, 5) + 1;
                 int hclen = readBits(&b, 4) + 4;
-                if (hlit < 0 || hdist < 0 || hclen < 0)
+                if (hlit < 257 || hlit > 286 || hdist < 1 || hclen < 4)
                     return false;
                 uint[19] clLens;
                 for (int i = 0; i < 19; ++i)
                     clLens[i] = 0;
                 for (int i = 0; i < hclen; ++i)
-                    clLens[clOrder[i]] = cast(uint) readBits(&b, 3);
+                {
+                    int length = readBits(&b, 3);
+                    if (length < 0)
+                        return false;
+                    clLens[clOrder[i]] = cast(uint) length;
+                }
                 Huff clh;
+                scope (exit) free(clh.symbols);
                 huffBuild(clh, clLens.ptr, 19);
                 uint[288 + 30] lens;
                 size_t need = cast(size_t) hlit + cast(size_t) hdist;

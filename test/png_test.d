@@ -594,5 +594,13 @@ extern (C) int main()
     check("inflate rejects final block that exceeds output capacity",
         !inflate(finalBlockExceedsCapacity.ptr, finalBlockExceedsCapacity.length, outA.ptr, 1, &outLen));
 
+    ubyte[27] dynamicBlock = [
+        120, 156, 237, 193, 1, 13, 0, 0, 0, 194, 160, 247, 79, 109,
+        15, 7, 20, 0, 0, 0, 208, 185, 1, 16, 0, 0, 1
+    ];
+    ubyte[4096] expanded;
+    check("inflate handles 18 dynamic code length entries",
+        inflate(dynamicBlock.ptr, dynamicBlock.length, expanded.ptr, expanded.length, &outLen)
+        && outLen == expanded.length);
     return report("png_test");
 }

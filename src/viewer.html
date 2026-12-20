@@ -1,0 +1,198 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshTool Preview</title>
+<style>
+body{margin:0;color:#eef3ff;background:radial-gradient(ellipse at 50% 42%,#344354,#111722);font:15px system-ui}
+canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:20px}footer{bottom:20px;color:#bcc9da;font-size:13px}
+button{pointer-events:auto;border:1px solid #ffffff40;background:#192330;color:inherit;border-radius:8px;padding:10px 16px;cursor:pointer}
+button:hover{background:#304059}
+.modes{display:flex;gap:3px;padding:3px;background:#111a26;border:1px solid #ffffff30;border-radius:11px}
+.modes button{border:0;background:transparent;color:#bdc9d9;font-weight:600}
+.modes button:hover:enabled{background:#314154}
+.modes button[aria-pressed=true]{color:#10212c;background:#98def7}
+.modes button:disabled{opacity:.45;cursor:default}
+@media(max-width:600px){
+    .modes{position:absolute;top:48px;left:50%;transform:translateX(-50%)}
+    button{padding:9px 11px}
+    footer{flex-wrap:wrap;gap:6px}
+}
+</style>
+<canvas></canvas>
+<header>
+<strong>MeshTool</strong>
+<div class="modes" role="group" aria-label="Display mode">
+    <button data-mode="wire" disabled>Wireframe</button>
+    <button data-mode="white" disabled>White</button>
+    <button data-mode="texture" disabled>Textured</button>
+</div>
+<button id="reset">Reset view</button>
+</header>
+<footer><span>Drag to orbit &nbsp; / &nbsp; Scroll to zoom</span><span id="status">Loading mesh...</span></footer>
+<script>
+const connection=new EventSource('live')
+window.addEventListener('pagehide',()=>connection.close())
+const canvas=document.querySelector('canvas')
+const statusText=document.querySelector('#status')
+async function display(){
+    const gl=canvas.getContext('webgl2',{antialias:true})
+    if(!gl) throw Error('WebGL 2 unavailable')
+    const data=await (await fetch('geometry')).arrayBuffer()
+    const program=gl.createProgram()
+    function shader(type,source){
+        const stage=gl.createShader(type)
+        gl.shaderSource(stage,source)
+        gl.compileShader(stage)
+        if(!gl.getShaderParameter(stage,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(stage))
+        gl.attachShader(program,stage)
+    }
+    shader(gl.VERTEX_SHADER,`#version 300 es
+        layout(location=0) in vec3 position;
+        layout(location=1) in vec3 normal;
+        layout(location=2) in vec2 uv;
+        uniform mat3 rotation;
+        uniform vec3 center;
+        uniform float radius;
+        uniform float cameraDistance;
+        uniform mat4 projection;
+        out vec2 texCoord;
+        out vec3 direction;
+        void main(){
+            vec3 p=rotation*((position-center)/radius);
+            p.z-=cameraDistance;
+            gl_Position=projection*vec4(p,1.);
+            texCoord=uv;
+            direction=rotation*normal;
+        }`)
+    shader(gl.FRAGMENT_SHADER,`#version 300 es
+        precision highp float;
+        in vec2 texCoord;
+        in vec3 direction;
+        uniform sampler2D paint;
+        uniform bool textured;
+        uniform bool wire;
+        uniform vec3 lineColor;
+        out vec4 color;
+        void main(){
+            if(wire){
+                color=vec4(lineColor,1.);
+                return;
+            }
+            vec3 n=gl_FrontFacing?direction:-direction;
+            float light=.62+.45*max(0.,dot(n,normalize(vec3(-.45,.75,.6))));
+            vec3 base=textured?texture(paint,texCoord).rgb:vec3(.96);
+            color=vec4(base*light,1.);
+        }`)
+    gl.linkProgram(program)
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+    gl.useProgram(program)
+    gl.enable(gl.DEPTH_TEST)
+    const uniform=name=>gl.getUniformLocation(program,name)
+    gl.uniform3fv(uniform('center'),model.center)
+    const fieldOfView=42*Math.PI/180
+    const focalLength=1/Math.tan(fieldOfView/2)
+    const cameraDistance=Math.hypot(1,focalLength/.87)
+    const near=cameraDistance-1.05
+    const far=cameraDistance+1.05
+    gl.uniform1f(uniform('radius'),model.radius)
+    gl.uniform1f(uniform('cameraDistance'),cameraDistance)
+    for(const target of [gl.ARRAY_BUFFER,gl.ELEMENT_ARRAY_BUFFER]){
+        gl.bindBuffer(target,gl.createBuffer())
+        gl.bufferData(target,data,gl.STATIC_DRAW)
+    }
+    for(let i=0;i<(model.texture?3:2);i++){
+        gl.enableVertexAttribArray(i)
+        gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,model.stride,i*12)
+    }
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+    if(model.texture){
+        const image=new Image()
+        image.src='image'
+        await image.decode()
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+    }else{
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([199,211,227,255]))
+    }
+    gl.generateMipmap(gl.TEXTURE_2D)
+    const edgeOffset=model.offset+model.indices*4
+    const edgeCount=(model.diagonalOffset-edgeOffset)/4
+    const diagonalCount=(data.byteLength-model.diagonalOffset)/4
+    statusText.textContent=(model.indices/3).toLocaleString()+' triangles'
+    const buttons=document.querySelectorAll('[data-mode]')
+    let mode=model.startTextured?'texture':'white'
+    for(const button of buttons){
+        button.disabled=button.dataset.mode==='texture' && !model.texture
+        if(button.disabled) button.title='Bind a texture or use --texture with a PNG'
+        button.onclick=()=>{
+            mode=button.dataset.mode
+            draw()
+        }
+    }
+    let yaw,pitch,zoom
+    function draw(){
+        const w=canvas.width=Math.round(innerWidth*devicePixelRatio)
+        const h=canvas.height=Math.round(innerHeight*devicePixelRatio)
+        gl.viewport(0,0,w,h)
+        if(!w || !h) return
+        const focalPixels=Math.min(w,h)*focalLength*zoom
+        gl.uniformMatrix4fv(uniform('projection'),false,[
+            focalPixels/w,0,0,0,
+            0,focalPixels/h,0,0,
+            0,0,(far+near)/(near-far),-1,
+            0,0,2*near*far/(near-far),0
+        ])
+        const c=Math.cos(yaw),s=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch)
+        gl.uniformMatrix3fv(uniform('rotation'),false,[c,-s*b,s*a,0,a,b,-s,-c*b,c*a])
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+        for(const button of buttons) button.setAttribute('aria-pressed',button.dataset.mode===mode)
+        gl.uniform1i(uniform('textured'),mode==='texture')
+        gl.uniform1i(uniform('wire'),false)
+        if(mode==='wire'){
+            gl.enable(gl.POLYGON_OFFSET_FILL)
+            gl.polygonOffset(1,1)
+            gl.colorMask(false,false,false,false)
+            gl.drawElements(gl.TRIANGLES,model.indices,gl.UNSIGNED_INT,model.offset)
+            gl.colorMask(true,true,true,true)
+            gl.disable(gl.POLYGON_OFFSET_FILL)
+            gl.uniform1i(uniform('wire'),true)
+            gl.uniform3f(uniform('lineColor'),.55,.87,1.)
+            gl.drawElements(gl.LINES,edgeCount,gl.UNSIGNED_INT,edgeOffset)
+            gl.uniform3f(uniform('lineColor'),.30,.49,.59)
+            gl.drawElements(gl.LINES,diagonalCount,gl.UNSIGNED_INT,model.diagonalOffset)
+        }else{
+            gl.drawElements(gl.TRIANGLES,model.indices,gl.UNSIGNED_INT,model.offset)
+        }
+    }
+    function reset(){
+        yaw=.56
+        pitch=.34
+        zoom=1
+        draw()
+    }
+    let previousX,previousY
+    canvas.onpointerdown=e=>{
+        previousX=e.clientX
+        previousY=e.clientY
+        canvas.setPointerCapture(e.pointerId)
+    }
+    canvas.onpointermove=e=>{
+        if(!canvas.hasPointerCapture(e.pointerId)) return
+        yaw-=(e.clientX-previousX)*.009
+        pitch=Math.max(-1.57,Math.min(1.57,pitch+(e.clientY-previousY)*.009))
+        previousX=e.clientX
+        previousY=e.clientY
+        draw()
+    }
+    canvas.onwheel=e=>{
+        e.preventDefault()
+        zoom=Math.max(.1,Math.min(15,zoom*Math.exp(-e.deltaY*.001)))
+        draw()
+    }
+    document.querySelector('#reset').onclick=reset
+    window.onresize=draw
+    reset()
+}
+display().catch(error=>statusText.textContent=error.message)
+</script>

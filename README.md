@@ -4,9 +4,29 @@ MeshTool is a command-line tool for creating, editing, and texturing static 3D m
 
 > **Static models only.** MeshTool does not support animation. This applies to editing, previewing, and exporting models in every format, including GLB.
 
-**In development.** The commands below illustrate the planned interface in [DESIGN.md](DESIGN.md). The CLI is still being implemented.
+## Build and run on Windows
 
-The goal is a single executable written in D and built with `-betterC`, with no third-party libraries, graphics context, or background server. Each command performs one operation and exits. A versioned JSON file with the `.mesh` extension stores one mesh and carries its state between commands.
+Install DMD and the Microsoft C++ build tools. Run these PowerShell commands from the repository root.
+
+```powershell
+.\build.ps1
+.\release\meshtool.exe --help
+.\test\run.ps1
+.\test\cli.ps1
+```
+
+The build uses `-betterC` and produces a standalone `release\meshtool.exe`. Add the release directory to PATH or use the full executable path in the examples. Each command reads or writes a versioned JSON project. Use `--force` to replace an existing output. Preview requires a WebGL 2 browser and runs a temporary loopback server.
+
+## Try the chest
+
+![Textured chest](examples/chest/Preview.png)
+
+```powershell
+.\release\meshtool.exe validate examples\chest\Chest.mesh --textured
+.\release\meshtool.exe preview examples\chest\Chest.mesh --texture examples\chest\Chest.png
+```
+
+Keep the editable project beside its PNG. The [exported GLB](examples/chest/Chest.glb) embeds the texture and can travel alone.
 
 ## Example workflow
 
@@ -55,7 +75,9 @@ meshtool preview crate.mesh
 meshtool preview crate.mesh --texture crate-color.png
 ```
 
-Choose the first command for neutral shading or the second to inspect the painted model. HTMLPreview starts a local web server and opens a browser tab. Drag to orbit the camera, scroll to zoom, and select **Reset view** to frame the whole model again.
+Preview opens a browser tab with three display modes. **Wireframe** shows polygon edges in bright blue and triangulation diagonals in dimmer blue. **White** shows the shape with matte white shading. **Textured** uses the project's bound PNG or a session-only override supplied with `--texture`. The first command starts in White and the second starts in Textured. Without a PNG, the Textured button is disabled.
+
+Switch modes without changing the camera. Drag to orbit, scroll to zoom, and select **Reset view** to frame the whole model again.
 
 Close the last preview tab to stop the server. A three-second delay lets you refresh the page without ending the session.
 
