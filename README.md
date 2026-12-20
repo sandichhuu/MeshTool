@@ -1,125 +1,21 @@
 # MeshTool
 
-![](assets/airship-sheet.png)
+MeshTool is a Windows command-line tool designed for AI agents. Describe the static 3D model you want, and your agent can create, edit, texture, and preview it, then export it as OBJ, GLB, or STL. Animation is unsupported.
 
-MeshTool is a command-line tool for creating, editing, and texturing static 3D meshes. People, scripts, and AI agents can use the same workflow to build a model, generate a painting guide, inspect it in a browser, and export it as OBJ, GLB, or STL.
+![Airship model](assets/airship-sheet.png)
 
-> **Static models only.** MeshTool does not support animation. This applies to editing, previewing, and exporting models in every format, including GLB.
+## Get started with your agent
 
-## Build and run on Windows
+1. **Download MeshTool.** Get `meshtool.exe` from the [latest GitHub release](https://github.com/sandichhuu/MeshTool/releases/latest) and save it in a permanent folder.
+2. **Add the folder to PATH.** In Windows, open **Edit environment variables for your account**, select **Path**, then choose **Edit** and **New**. Add the folder containing `meshtool.exe` and save your changes.
+3. **Install the skills.** Copy the contents of this repository's [skills folder](skills/) into your project's skills directory. For Codex, the preview skill should be at `.agents/skills/meshtool-preview/SKILL.md`.
+4. **Prompt your agent.** Restart your agent so it picks up the updated PATH and skills. Open your project and describe what you want it to do.
 
-Install DMD and the Microsoft C++ build tools. Run these PowerShell commands from the repository root.
+### Example prompt
 
-```powershell
-.\build.ps1
-.\release\meshtool.exe --help
-.\test\run.ps1
-.\test\cli.ps1
-```
-
-The build uses `-betterC` and produces a standalone `release\meshtool.exe`. Add the release directory to PATH or use the full executable path in the examples. Each command reads or writes a versioned JSON project. Use `--force` to replace an existing output. Preview requires a WebGL 2 browser and runs a temporary loopback server.
-
-## Try the chest
-
-![Textured chest](examples/Preview.png)
-
-```powershell
-.\release\meshtool.exe validate examples\chest\Chest.mesh --textured
-.\release\meshtool.exe preview examples\chest\Chest.mesh --texture examples\Chest.png
-```
-
-Keep the editable project beside its PNG. The [exported GLB](examples/Chest.glb) embeds the texture and can travel alone.
-
-## Example workflow
-
-### 1. Build a crate
-
-Create a two-meter cube, inspect its faces, and raise the top by half a meter.
-
-```powershell
-meshtool new crate.mesh
-meshtool add crate.mesh box --size 2,2,2
-meshtool inspect crate.mesh --faces --json
-meshtool move crate.mesh --faces 1 --by 0,0.5,0
-meshtool validate crate.mesh
-```
-
-MeshTool uses a right-handed coordinate system with +Y up. On a fresh box, face 1 is the top. Moving it raises four shared vertices, stretching the side walls. For an existing model, use `inspect` to find the face IDs before editing.
-
-### 2. Generate a painting guide
-
-```powershell
-meshtool uv unwrap crate.mesh --size 2048 --padding 16
-meshtool uv template crate.mesh --out crate-uv.png
-```
-
-The unwrap maps each face to a region of the texture called a UV island. The template command produces two matching files.
-
-- `crate-uv.png` is a transparent overlay showing the island outlines.
-- `crate-uv.json` identifies each face and records its pixel coordinates, the project ID, and the layout revision.
-
-In an image editor, lock the guide as the top layer and paint underneath it. Try painting wood planks across the crate with a shipping stamp centered on face 1. Extend the wood color 8 pixels beyond each outline to reduce visible seams.
-
-Hide the guide and save the artwork as `crate-color.png`. Keep the canvas at 2048 × 2048 pixels and preserve each island's position and orientation.
-
-### 3. Check the texture
-
-```powershell
-meshtool texture set crate.mesh --image crate-color.png --layout crate-uv.json
-meshtool uv preview crate.mesh --out review.png
-meshtool validate crate.mesh --textured
-```
-
-Open `review.png` to check that the stamp sits inside the top face. Validation can catch an outdated layout or incorrect image dimensions, but shifted artwork can still pass those checks.
-
-```powershell
-meshtool preview crate.mesh
-meshtool preview crate.mesh --texture crate-color.png
-```
-
-Preview opens a browser tab with three display modes. **Wireframe** shows polygon edges in bright blue and triangulation diagonals in dimmer blue. **White** shows the shape with matte white shading. **Textured** uses the project's bound PNG or a session-only override supplied with `--texture`. The first command starts in White and the second starts in Textured. Without a PNG, the Textured button is disabled.
-
-Switch modes without changing the camera. Drag to orbit, scroll to zoom, and select **Reset view** to frame the whole model again.
-
-Close the last preview tab to stop the server. A three-second delay lets you refresh the page without ending the session.
-
-### 4. Export the model
-
-```powershell
-meshtool export crate.mesh --out crate.glb --textured
-meshtool export crate.mesh --out crate.obj --textured
-meshtool export crate.mesh --out crate.stl
-```
-
-| Format | Output |
-| --- | --- |
-| GLB | A single glTF 2.0 binary with the texture embedded. |
-| OBJ | An OBJ file with companion MTL and PNG files. Keep all three together. |
-| STL | Binary triangle geometry without UVs or textures. Coordinates are in meters, but STL stores no unit metadata. |
-
-For geometry-only OBJ or GLB export, skip texture binding and omit `--textured`. STL always exports geometry only and rejects `--textured`.
-
-## Editing a textured mesh
-
-Moving vertices preserves UV coordinates, so the artwork may stretch. Adding or removing faces invalidates the layout and clears the texture binding. Running `uv unwrap` also clears the binding and creates a new layout revision. Generate a fresh guide and bind the artwork again after changing the layout.
-
-## Automation
-
-Every command is designed to accept `--json` and return one JSON object on standard output. Diagnostics go to standard error. For example, an edit that refers to a missing face would return
-
-```json
-{"ok":false,"error":{"code":"UNKNOWN_FACE","ids":[37]}}
-```
-
-Failed edits leave the saved project intact. A script or agent can inspect the reported IDs, correct the selection, and retry just that step.
-
-| Exit code | Meaning |
-| --- | --- |
-| 0 | Success |
-| 2 | Invalid arguments |
-| 3 | Invalid mesh or texture data |
-| 4 | File error |
+> Use MeshTool to create a low-poly treasure chest with a curved lid, dark wooden planks, and brass bands. Save the mesh in my project and open an interactive preview so I can review it before you export it as a GLB.
 
 ## Showcase
-![](assets/goblin-view.png)
-![](assets/island-view.png)
+
+![Goblin model](assets/goblin-view.png)
+![Island model](assets/island-view.png)
