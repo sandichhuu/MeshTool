@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLang · DUB and Unit Tests"
+  short_description: "Reproduce DUB builds and isolate test failures"
+  default_prompt: "Use $dlang-dub to diagnose why dub build succeeds but dub test fails."

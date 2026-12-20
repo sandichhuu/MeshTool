@@ -1,19 +1,18 @@
 # AGENTS.md
 
-## Project
+## D development
 
-This project is written in the D programming language.
-
-## Code Style
-
-- Always write clean code.
-- Never put comments inside code files.
+- Build MeshTool with `betterC` to keep the binary small.
+- Use descriptive names and focused functions to keep code readable.
+- Never add comments to code files.
 
 ## Language
 
-- All UI text is in English.
-- If the user's request is in another language, translate it to English and respond accordingly.
+- Write all UI text in English.
+- Translate non-English requests into English and reply in English.
 
-## Build
+## Requests
 
-- When building the project, use `betterC` to produce a smaller binary.
+- Handle requests directly unless delegating feedback.
+- When delegating feedback, use the existing context and send each task directly to the responsible subagent without re-exploring the project.
+- Assign independent tasks in parallel to up to four subagents, avoid overlapping edits, and end the parent turn immediately after dispatch.

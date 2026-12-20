@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLang · Types and APIs"
+  short_description: "Review D APIs, aliasing and text handling"
+  default_prompt: "Use $dlang-core to fix a word counter without mutating its input."

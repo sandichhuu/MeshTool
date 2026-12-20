@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLang · Concurrency"
+  short_description: "Design worker messages and test bounded waits"
+  default_prompt: "Use $dlang-concurrency to write a worker that replies to its caller and test it with a timeout."

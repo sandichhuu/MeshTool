@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLang · Memory and Lifetimes"
+  short_description: "Trace borrowed data and verify allocation limits"
+  default_prompt: "Use $dlang-memory to check whether a buffer escapes its owner's lifetime."

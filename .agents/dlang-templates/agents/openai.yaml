@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLang · Templates and CTFE"
+  short_description: "Diagnose template selection and CTFE failures"
+  default_prompt: "Use $dlang-templates to narrow a template constraint and test a rejected type."

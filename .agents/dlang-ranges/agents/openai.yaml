@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLang · Ranges and Phobos"
+  short_description: "Choose range capabilities and control evaluation"
+  default_prompt: "Use $dlang-ranges to filter even numbers from a single-pass input range."
