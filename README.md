@@ -120,4 +120,6 @@ Failed edits leave the saved project intact. A script or agent can inspect the r
 | 3 | Invalid mesh or texture data |
 | 4 | File error |
 
-See the [command reference](DESIGN.md#command-contract) for more editing operations and the [acceptance checks](DESIGN.md#acceptance-checks) for expected behavior.
+## Showcase
+![](assets/goblin-view.png)
+![](assets/island-view.png)
