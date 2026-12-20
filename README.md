@@ -1,5 +1,7 @@
 # MeshTool
 
+![](airship-sheet.png)
+
 MeshTool is a command-line tool for creating, editing, and texturing static 3D meshes. People, scripts, and AI agents can use the same workflow to build a model, generate a painting guide, inspect it in a browser, and export it as OBJ, GLB, or STL.
 
 > **Static models only.** MeshTool does not support animation. This applies to editing, previewing, and exporting models in every format, including GLB.
@@ -19,14 +21,14 @@ The build uses `-betterC` and produces a standalone `release\meshtool.exe`. Add 
 
 ## Try the chest
 
-![Textured chest](examples/chest/Preview.png)
+![Textured chest](examples/Preview.png)
 
 ```powershell
 .\release\meshtool.exe validate examples\chest\Chest.mesh --textured
-.\release\meshtool.exe preview examples\chest\Chest.mesh --texture examples\chest\Chest.png
+.\release\meshtool.exe preview examples\chest\Chest.mesh --texture examples\Chest.png
 ```
 
-Keep the editable project beside its PNG. The [exported GLB](examples/chest/Chest.glb) embeds the texture and can travel alone.
+Keep the editable project beside its PNG. The [exported GLB](examples/Chest.glb) embeds the texture and can travel alone.
 
 ## Example workflow
 
