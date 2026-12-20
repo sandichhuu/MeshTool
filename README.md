@@ -8,8 +8,8 @@ MeshTool is a Windows command-line tool designed for AI agents. Describe the sta
 
 1. **Download MeshTool.** Get `meshtool.exe` from the [latest GitHub release](https://github.com/sandichhuu/MeshTool/releases/latest) and save it in a permanent folder.
 2. **Add the folder to PATH.** In Windows, open **Edit environment variables for your account**, select **Path**, then choose **Edit** and **New**. Add the folder containing `meshtool.exe` and save your changes.
-3. **Install the skills.** Copy the contents of this repository's [skills folder](skills/) into your project's skills directory. For Codex, the preview skill should be at `.agents/skills/meshtool-preview/SKILL.md`.
-4. **Prompt your agent.** Restart your agent so it picks up the updated PATH and skills. Open your project and describe what you want it to do.
+3. **Install the skill.** Copy the entire [meshtool folder](skills/meshtool/) into your project's skills directory. For Codex, the file should be at `.agents/skills/meshtool/SKILL.md`.
+4. **Prompt your agent.** Restart your agent so it picks up the updated PATH and skill. Open your project and describe what you want it to do.
 
 ### Example prompt
 

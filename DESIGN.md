@@ -121,7 +121,7 @@ Start a temporary HTTP server on an available loopback port and open the session
 
 Keep a connection open between the page and its host. When the last viewer disconnects, wait three seconds for a refresh to reconnect, then close the listener and exit the hosting process. Switching tabs or minimizing the browser must keep the session alive. Exit on browser launch failure, a 30-second initial connection timeout, or Ctrl+C. Print the session URL at startup, using a single JSON object in `--json` mode.
 
-The [preview skill](skills/meshtool-preview/SKILL.md) describes how an agent should launch and clean up a session.
+The [MeshTool skill](skills/meshtool/SKILL.md#interactive-3d-preview) describes how an agent should launch and clean up a preview session.
 
 ## Acceptance checks
 

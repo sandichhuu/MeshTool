@@ -1,0 +1,3 @@
+interface:
+  display_name: "MeshTool"
+  short_description: "Create, edit, texture, preview, and export static 3D meshes"
