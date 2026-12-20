@@ -1,6 +1,6 @@
 # MeshTool
 
-![](airship-sheet.png)
+![](assets/airship-sheet.png)
 
 MeshTool is a command-line tool for creating, editing, and texturing static 3D meshes. People, scripts, and AI agents can use the same workflow to build a model, generate a painting guide, inspect it in a browser, and export it as OBJ, GLB, or STL.
 
