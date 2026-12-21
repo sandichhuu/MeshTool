@@ -13,9 +13,10 @@ MeshTool is a Windows command-line tool designed for AI agents. Describe the sta
 
 ### Example prompt
 
-> Use MeshTool to create a low-poly treasure chest with a curved lid, dark wooden planks, and brass bands. Save the mesh in my project and open an interactive preview so I can review it before you export it as a GLB.
-
-## Showcase
+> A cute low-poly 3D goblin warrior, full body, standing and facing forward. Bright green skin, oversized pointed ears with warm coral inner ears, large expressive yellow eyes, thick dark-green eyebrows, wide nose, small tusks and a mischievous smile. Wearing a teal tunic, red scarf, dark belt with a golden buckle, purple trousers, wrist wraps and chunky brown boots. Holding a simple wooden spear with a pale blue stone tip. Small gold hoop earring. Faceted polygon shapes, clean geometric surfaces, vivid colors, soft studio lighting, centered character, plain dark navy background, toy-like fantasy game asset.
 
 ![Goblin model](assets/goblin-view.png)
+
+>A floating voxel island in a cute Minecraft-inspired style, shown in isometric view. A small grassy landmass made of crisp cubic blocks, with layered brown dirt and dark gray stone underneath. On top, a blocky tree with a brown cube trunk and a chunky canopy of bright and dark green cubes. A narrow turquoise stream crosses the grass and spills over the island’s edge as a vertical waterfall, with a few tiny light-blue water droplets falling beside it. Scatter small red, yellow, and white cube flowers across the grass. Centered composition, clean geometric shapes, vivid colors, soft studio lighting, plain dark navy background, polished 3D game asset.
+
 ![Island model](assets/island-view.png)
