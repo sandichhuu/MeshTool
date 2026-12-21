@@ -11,7 +11,7 @@ MeshTool is a Windows command-line tool designed for AI agents. Describe the sta
 3. **Install the skill.** Copy the entire [meshtool folder](skills/meshtool/) into your project's skills directory. For Codex, the file should be at `.agents/skills/meshtool/SKILL.md`.
 4. **Prompt your agent.** Restart your agent so it picks up the updated PATH and skill. Open your project and describe what you want it to do.
 
-### Example prompt
+### Example prompt (GPT6.3 Astra used on this example)
 
 > A cute low-poly 3D goblin warrior, full body, standing and facing forward. Bright green skin, oversized pointed ears with warm coral inner ears, large expressive yellow eyes, thick dark-green eyebrows, wide nose, small tusks and a mischievous smile. Wearing a teal tunic, red scarf, dark belt with a golden buckle, purple trousers, wrist wraps and chunky brown boots. Holding a simple wooden spear with a pale blue stone tip. Small gold hoop earring. Faceted polygon shapes, clean geometric surfaces, vivid colors, soft studio lighting, centered character, plain dark navy background, toy-like fantasy game asset.
 
