@@ -1,8 +1,9 @@
 module cli;
 import model, atlas, formats, preview;
-import core.sys.windows.windows : GetCommandLineW, LocalFree;
+import core.sys.windows.windows : GetCommandLineW, LocalFree, ExitProcess;
 
 extern(Windows) ushort** CommandLineToArgvW(const(ushort)* line,int* count);
+extern(Windows) int SetConsoleCtrlHandler(int function(uint) handler,int add);
 
 __gshared string[] args;
 
@@ -214,6 +215,7 @@ texture set FILE.mesh --image color.png --layout guide.json
 uv preview FILE.mesh --out review.png
 export FILE.mesh --out FILE.obj|FILE.glb|FILE.stl [--textured]
 preview FILE.mesh [--texture color.png]
+session FILE.mesh [--json]
 SELECTION is --all, --vertices IDS or --faces IDS. Separate IDs with commas.
 Use --json for automation and --force to replace generated files.
 HELP";
@@ -254,6 +256,18 @@ extern(C) int main()
         loadProject();
         validate();
     }
+    if(cmd=="session") return runSession();
+    if(cmd=="preview") return runPreview();
+    bool edit=dispatch(cmd);
+    if(edit) saveProject();
+    unlockProject(project);
+    locked=false;
+    emit(result.build());
+    return 0;
+}
+
+bool dispatch(string cmd)
+{
     auto vertexStart=mesh.nextVertex,faceStart=mesh.nextFace;
     bool edit=true;
     switch(cmd){
@@ -279,24 +293,211 @@ extern(C) int main()
             if(cmd=="export") exportMesh(path,textured);
             else renderGuide(path,cmd=="uv preview");
             break;
-        case "preview":
-            auto texture=option("--texture","");
-            finishArgs();
-            if(!mesh.faces.len) fail("EMPTY_MESH");
-            if(texture.length) loadImage(texture);
-            else if(mesh.texture.length && fileExists(texturePath())) loadImage(texturePath());
-            unlockProject(project);
-            locked=false;
-            return servePreview(texture.length!=0);
         default: fail("UNKNOWN_COMMAND",2);
     }
     if(edit) validate();
     report(cmd,vertexStart,faceStart);
     finishArgs();
-    if(edit) saveProject();
-    unlockProject(project);
-    locked=false;
-    emit(result.build());
-    return 0;
+    return edit;
 }
 
+int runPreview()
+{
+    auto texture=option("--texture","");
+    finishArgs();
+    if(!mesh.faces.len) fail("EMPTY_MESH");
+    if(texture.length) loadImage(texture);
+    else if(mesh.texture.length && fileExists(texturePath())) loadImage(texturePath());
+    unlockProject(project);
+    locked=false;
+    return servePreview(texture.length!=0);
+}
+
+__gshared Mesh undoState, pendingState;
+__gshared bool haveUndo;
+__gshared Arr!string sessionTokens;
+__gshared int sessionOperation;
+
+Face cloneFace(ref Face source)
+{
+    Face copy=source;
+    copy.vertices=Arr!uint.init;
+    copy.uv=Arr!Vec2.init;
+    copy.plane=Arr!Vec2.init;
+    copy.vertices.add(source.vertices.data,source.vertices.len);
+    copy.uv.add(source.uv.data,source.uv.len);
+    copy.plane.add(source.plane.data,source.plane.len);
+    return copy;
+}
+
+Mesh cloneMesh(ref Mesh source)
+{
+    Mesh copy=source;
+    copy.vertices=Arr!Vertex.init;
+    copy.faces=Arr!Face.init;
+    copy.vertices.add(source.vertices.data,source.vertices.len);
+    foreach(ref f;source.faces.view) copy.faces.add(cloneFace(f));
+    return copy;
+}
+
+void releaseMesh(ref Mesh state)
+{
+    foreach(ref f;state.faces.view){
+        f.vertices.dispose();
+        f.uv.dispose();
+        f.plane.dispose();
+    }
+    state.faces.dispose();
+    state.vertices.dispose();
+}
+
+void clearSelection()
+{
+    foreach(ref v;mesh.vertices.view) v.selected=false;
+    foreach(ref f;mesh.faces.view) f.selected=false;
+}
+
+extern(Windows) int onInterrupt(uint kind)
+{
+    if(locked) unlockProject(project);
+    ExitProcess(130);
+    return 1;
+}
+
+bool readLine(ref Arr!char line)
+{
+    line.clear();
+    int c;
+    bool any;
+    while((c=getc(stdin))!=EOF){
+        any=true;
+        if(c=='\n') break;
+        line.add(cast(char)c);
+    }
+    if(line.len && line[line.len-1]=='\r') line.len--;
+    return any;
+}
+
+bool tokenize(const(char)[] line,ref Arr!string tokens)
+{
+    tokens.clear();
+    auto buffer=cast(char*)xmalloc(line.length+2);
+    size_t i,w;
+    while(true){
+        while(i<line.length && (line[i]==' ' || line[i]=='\t')) i++;
+        if(i>=line.length) break;
+        size_t start=w;
+        bool quoted;
+        while(i<line.length && (quoted || (line[i]!=' ' && line[i]!='\t'))){
+            if(line[i]=='"') quoted=!quoted;
+            else buffer[w++]=line[i];
+            i++;
+        }
+        if(quoted) return false;
+        buffer[w]=0;
+        tokens.add(cast(string)buffer[start..w]);
+        w++;
+    }
+    return true;
+}
+
+void reply(string status)
+{
+    if(machine) printf("{\"ok\":true,\"session\":\"%.*s\"}\n",cast(int)status.length,status.ptr);
+    else printf("%.*s\n",cast(int)status.length,status.ptr);
+    fflush(stdout);
+}
+
+bool attempt()
+{
+    sessionActive=true;
+    if(_setjmp(sessionJump.ptr,null)==0){
+        if(sessionOperation==1) saveProject();
+        else{
+            args=sessionTokens.view;
+            flag("--json");
+            force=flag("--force");
+            result=JObjectB.init;
+            result.add("ok",jBool(true));
+            auto cmd=positional();
+            if(cmd=="uv" || cmd=="texture" || cmd=="vertex" || cmd=="face") cmd=join(cmd," ",positional());
+            pendingEdit=dispatch(cmd);
+            emit(result.build());
+        }
+        sessionActive=false;
+        return true;
+    }
+    sessionActive=false;
+    return false;
+}
+
+__gshared bool pendingEdit;
+
+int runSession()
+{
+    finishArgs();
+    SetConsoleCtrlHandler(&onInterrupt,1);
+    reply("ready");
+    Arr!char line;
+    bool dirty,saveOnExit=true;
+    while(true){
+        if(!readLine(line)) break;
+        if(!tokenize(line.view,sessionTokens)){
+            printError("UNTERMINATED_QUOTE",0);
+            continue;
+        }
+        if(!sessionTokens.len) continue;
+        auto word=sessionTokens[0];
+        if(word=="exit" || word=="quit") break;
+        if(word=="discard"){
+            saveOnExit=false;
+            break;
+        }
+        if(word=="new" || word=="preview" || word=="session"){
+            printError("SESSION_UNSUPPORTED",0);
+            continue;
+        }
+        if(word=="save"){
+            sessionOperation=1;
+            if(attempt()){
+                dirty=false;
+                reply("saved");
+            }
+            continue;
+        }
+        if(word=="undo"){
+            if(!haveUndo){
+                printError("NOTHING_TO_UNDO",0);
+                continue;
+            }
+            releaseMesh(mesh);
+            mesh=undoState;
+            haveUndo=false;
+            dirty=true;
+            reply("undone");
+            continue;
+        }
+        sessionOperation=0;
+        pendingState=cloneMesh(mesh);
+        if(attempt()){
+            clearSelection();
+            if(pendingEdit){
+                if(haveUndo) releaseMesh(undoState);
+                undoState=pendingState;
+                haveUndo=true;
+                dirty=true;
+            }else releaseMesh(pendingState);
+        }else{
+            releaseMesh(mesh);
+            mesh=pendingState;
+        }
+    }
+    if(saveOnExit && dirty){
+        sessionOperation=1;
+        if(!attempt()) saveOnExit=false;
+    }
+    unlockProject(project);
+    locked=false;
+    reply(saveOnExit?"closed":"discarded");
+    return 0;
+}

@@ -77,7 +77,8 @@ size_t lookup(T)(ref Arr!T list,uint id,string error)
 
 __gshared Mesh mesh;
 __gshared string project;
-__gshared bool locked, force, machine;
+__gshared bool locked, force, machine, sessionActive;
+__gshared ubyte[512] sessionJump;
 __gshared JObjectB result;
 
 string encode(JVal value)
@@ -95,19 +96,27 @@ void emit(JVal value)
     fflush(stdout);
 }
 
-void fail(string code,int status=3,uint id=0)
+void printError(string code,uint id)
 {
-    if(locked) unlockProject(project);
     if(machine){
         printf("{\"ok\":false,\"error\":{\"code\":\"%.*s\",",cast(int)code.length,code.ptr);
         if(id) printf("\"ids\":[%u]",id);
         else printf("\"ids\":[]");
         puts("}}");
+        fflush(stdout);
     }else{
         fprintf(stderr,"%.*s",cast(int)code.length,code.ptr);
         if(id) fprintf(stderr," (%u)",id);
         fprintf(stderr,"\n");
+        fflush(stderr);
     }
+}
+
+void fail(string code,int status=3,uint id=0)
+{
+    printError(code,id);
+    if(sessionActive) longjmp(sessionJump.ptr,1);
+    if(locked) unlockProject(project);
     exit(status);
 }
 

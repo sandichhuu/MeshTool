@@ -1,3 +1,7 @@
 /feedback/
 /test/build/
 /test/build-*/
+release/
+examples/
+.tmp_png_test/
+*.obj
