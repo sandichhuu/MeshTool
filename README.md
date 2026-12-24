@@ -20,3 +20,13 @@ MeshTool is a Windows command-line tool designed for AI agents. Describe the sta
 >A floating voxel island in a cute Minecraft-inspired style, shown in isometric view. A small grassy landmass made of crisp cubic blocks, with layered brown dirt and dark gray stone underneath. On top, a blocky tree with a brown cube trunk and a chunky canopy of bright and dark green cubes. A narrow turquoise stream crosses the grass and spills over the island’s edge as a vertical waterfall, with a few tiny light-blue water droplets falling beside it. Scatter small red, yellow, and white cube flowers across the grass. Centered composition, clean geometric shapes, vivid colors, soft studio lighting, plain dark navy background, polished 3D game asset.
 
 ![Island model](assets/island-view.png)
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=sandichhuu%2Fmeshtool&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=sandichhuu/meshtool&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=sandichhuu/meshtool&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=sandichhuu/meshtool&type=date&legend=top-left" />
+ </picture>
+</a>
